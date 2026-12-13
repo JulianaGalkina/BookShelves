@@ -2,10 +2,9 @@ import { useState } from 'react';
 import { supabase, isGoogleSignInEnabled } from './lib/supabase.js';
 import { MIN_PASSWORD_LENGTH, EMAIL_PATTERN, authRedirectUrl, authErrorMessage } from './lib/auth.js';
 
-const DEMO_ACCOUNT = {
-  email: 'bookishg@shelves.com',
-  password: 'BookishGirrrl',
-};
+const demoAccount = import.meta.env.DEV && import.meta.env.VITE_DEMO_EMAIL && import.meta.env.VITE_DEMO_PASSWORD
+  ? { email: import.meta.env.VITE_DEMO_EMAIL, password: import.meta.env.VITE_DEMO_PASSWORD }
+  : null;
 
 export default function AuthPage({ onAuthenticated, initialMode = 'login', initialError = '', onBack }) {
   const [mode, setMode] = useState(initialMode);
@@ -86,7 +85,7 @@ export default function AuthPage({ onAuthenticated, initialMode = 'login', initi
 
   async function signInAsDemo() {
     await runAction(async () => {
-      const { data, error: authError } = await supabase.auth.signInWithPassword(DEMO_ACCOUNT);
+      const { data, error: authError } = await supabase.auth.signInWithPassword(demoAccount);
       if (authError) throw authError;
       onAuthenticated(data.user);
     }, 'Не удалось войти в тестовый аккаунт. Попробуйте позже.');
@@ -101,7 +100,7 @@ export default function AuthPage({ onAuthenticated, initialMode = 'login', initi
     }
     await runAction(async () => {
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
-        redirectTo: authRedirectUrl('/reset-password'),
+        redirectTo: authRedirectUrl('/reset-password/'),
       });
       if (resetError) throw resetError;
       setNotice('Если аккаунт с такой почтой существует, вы получите письмо со ссылкой для смены пароля. Проверьте также папку «Спам».');
@@ -163,17 +162,17 @@ export default function AuthPage({ onAuthenticated, initialMode = 'login', initi
           {!forgot && <>
           <div className="auth-divider"><span>или</span></div>
           <button type="button" className="button button-secondary auth-submit" disabled={busy} onClick={signInWithGoogle}>Войти через Google</button>
-          <section className="demo-account" aria-labelledby="demo-account-title">
+          {demoAccount && <section className="demo-account" aria-labelledby="demo-account-title">
             <div className="demo-account-heading">
               <span className="section-kicker">ДЛЯ ЗНАКОМСТВА</span>
               <h2 id="demo-account-title">Тестовый аккаунт</h2>
             </div>
             <dl className="demo-credentials">
-              <div><dt>Почта</dt><dd>{DEMO_ACCOUNT.email}</dd></div>
-              <div><dt>Пароль</dt><dd>{DEMO_ACCOUNT.password}</dd></div>
+              <div><dt>Почта</dt><dd>{demoAccount.email}</dd></div>
+              <div><dt>Пароль</dt><dd>{demoAccount.password}</dd></div>
             </dl>
             <button type="button" className="button button-secondary demo-submit" onClick={signInAsDemo} disabled={busy}>Войти под тестовым аккаунтом</button>
-          </section>
+          </section>}
           </>}
         </section>
         <p className="auth-footnote">Аккаунт и каталог сохраняются в Supabase и доступны после входа.</p>

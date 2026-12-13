@@ -1,15 +1,22 @@
 export const MIN_PASSWORD_LENGTH = 8;
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const authRedirectUrl = (path = '/') => new URL(path, window.location.origin).href;
+export const authPath = (path = '/', base = import.meta.env?.BASE_URL || '/') =>
+  `${base}${path.replace(/^\//, '')}`;
+
+export const authRedirectUrl = (path = '/') => new URL(authPath(path), window.location.origin).href;
+
+export function readAuthCallback(url, base) {
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  return {
+    recovery: url.pathname.replace(/\/$/, '') === authPath('/reset-password', base)
+      || fragment.get('type') === 'recovery',
+    error: fragment.get('error_code') || fragment.get('error')
+      || url.searchParams.get('error_code') || url.searchParams.get('error'),
+  };
+}
 
 // Read before Supabase consumes the callback fragment.
-const callbackUrl = new URL(window.location.href);
-const fragment = new URLSearchParams(callbackUrl.hash.slice(1));
-export const authCallback = {
-  recovery: callbackUrl.pathname === '/reset-password' || fragment.get('type') === 'recovery',
-  error: fragment.get('error_code') || fragment.get('error')
-    || callbackUrl.searchParams.get('error_code') || callbackUrl.searchParams.get('error'),
-};
+export const authCallback = typeof window === 'undefined' ? null : readAuthCallback(new URL(window.location.href));
 
 export function clearAuthCallback(path = window.location.pathname) {
   window.history.replaceState({}, '', path);

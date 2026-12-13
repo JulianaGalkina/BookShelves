@@ -4,7 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite"
+    "dev": "vite --port 5174 --strictPort",
+    "build": "vite build",
+    "postbuild": "node scripts/build-recovery-page.js",
+    "test": "node --test tests/*.test.js",
+    "preview": "vite preview",
+    "smoke": "node --test tests/published.smoke.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
@@ -13,6 +18,7 @@
     "react-dom": "latest"
   },
   "devDependencies": {
+    "playwright-core": "1.58.2",
     "vite": "latest"
   }
 }

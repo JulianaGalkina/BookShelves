@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AuthPage from './AuthPage.jsx';
 import ResetPasswordPage from './ResetPasswordPage.jsx';
-import { authCallback, clearAuthCallback } from './lib/auth.js';
+import { authCallback, authPath, clearAuthCallback } from './lib/auth.js';
 import { supabase } from './lib/supabase.js';
 const STATUSES = [
   { value: 'reading', label: 'Читаю' },
@@ -78,7 +78,7 @@ function App() {
       if (event === 'PASSWORD_RECOVERY') {
         setRecovering(true);
         setCallbackError('');
-        window.history.replaceState({}, '', '/reset-password');
+        clearAuthCallback(authPath('/reset-password/'));
       }
     });
 
@@ -90,7 +90,7 @@ function App() {
 
   if (!authReady) return <main className="page-shell"><div className="empty-state"><h2>Подключаем аккаунт…</h2></div></main>;
   function finishRecovery() {
-    clearAuthCallback('/');
+    clearAuthCallback(authPath());
     setRecovering(false);
     setCallbackError('');
   }

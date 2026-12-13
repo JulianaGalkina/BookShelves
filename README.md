@@ -26,4 +26,25 @@ BookShelves — веб-приложение для создания личной
 
 Подробная инструкция по настройке находится в [supabase/README.md](supabase/README.md).
 
-Проект сделан с помощью Codex (6 versions). 
+Проект сделан с помощью Codex (6 versions).
+
+## Локальный запуск
+
+1. Установите Node.js 24 и выполните `npm ci`.
+2. Скопируйте `.env.example` в `.env.local` и укажите URL проекта Supabase и публичный ключ. Настройка БД и Auth описана в [supabase/README.md](supabase/README.md).
+3. Запустите `npm run dev`. Локальные тесты запускаются командой `npm test`, production-сборка — `npm run build`.
+
+## Первый выпуск на GitHub Pages
+
+1. В [Settings → Pages](https://github.com/JulianaGalkina/BookShelves/settings/pages) выберите **GitHub Actions**. Проверьте, что окружение `github-pages` разрешает выпуск из `main`.
+2. В **Settings → Secrets and variables → Actions → Variables** добавьте `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY`. Значение второго — публичный anon или publishable key. Supabase service role, OAuth Secret и пароли не должны попадать в переменные `VITE_*`.
+3. В Supabase Auth задайте Site URL `https://julianagalkina.github.io/BookShelves/`. В Redirect URLs добавьте этот же адрес и `https://julianagalkina.github.io/BookShelves/reset-password/`. Сохраните локальные адреса, если продолжаете пользоваться ими. При другом домене используйте фактические адреса из Pages.
+4. Создайте отдельного тестового пользователя в Supabase и добавьте `SMOKE_TEST_EMAIL` и `SMOKE_TEST_PASSWORD` в **Actions → Secrets**. Учётные данные тестового пользователя используются только во время smoke-прогона.
+5. После push в `main` откройте [Actions](https://github.com/JulianaGalkina/BookShelves/actions/workflows/pages.yml) и сверьте SHA. Работа состоит из `check`, `deploy` и `smoke`. Адрес выпуска доступен в задаче `deploy`.
+
+## Проверки выпуска
+
+- В приватном окне войдите под тестовым аккаунтом А, создайте книгу и сверьте её владельца (`user_id`) в Supabase. Обновите страницу и откройте каталог под А в другом браузере. Войдите под Б и убедитесь, что видны только его записи. После выхода должен открыться экран входа.
+- Запросите письмо восстановления на тестовый адрес. Проверьте возврат на публичный `reset-password/`, вход с новым паролем и отказ со старым. Для Google-входа отдельно сверьте origin сайта и callback Supabase, если провайдер включён.
+- Для локального запуска smoke-теста установите браузер командой `npx playwright-core install chromium`, задайте `SMOKE_BASE_URL` с публичным HTTPS-адресом и передайте `SMOKE_TEST_EMAIL` и `SMOKE_TEST_PASSWORD` через окружение. Запустите `npm run smoke`. Тест входит, создаёт уникальную книгу, проверяет сохранение после обновления, удаляет книгу и выходит. При ошибке выводится название шага.
+- Перед широким доступом завершите аудит из [PLAN.md](PLAN.md). В частности, отзовите пароль старого общеизвестного демо-аккаунта в Supabase. Проверьте правила RLS на двух аккаунтах, результаты восстановления, содержимое опубликованной сборки и историю Git.
