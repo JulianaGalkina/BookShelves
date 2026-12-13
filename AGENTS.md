@@ -29,6 +29,7 @@
 ## Особенности приложения
 
 - Shelves — личный книжный трекер на React и Vite; интерфейс находится в `src/App.jsx` и `src/AuthPage.jsx`, стили — в `src/style.css`.
+- Статистика и годовые цели находятся в `src/ReadingStats.jsx` и `src/AccountReadingStats.jsx`. Годовые цели каждого аккаунта хранятся в `reading_goals` с политиками RLS.
 - Восстановление пароля использует `src/ResetPasswordPage.jsx` и общие функции `src/lib/auth.js`; вход Google и почтовая отправка требуют настройки по `supabase/README.md`.
 - Отдельного API-сервера и внешнего книжного API нет; вход, регистрация, книги и полки подключены к Supabase. Старые локальные данные и миграции описаны в `ARCHITECTURE.md`; не удаляй их без переноса пользовательских данных.
 - URL проекта и публичный anon/publishable key Supabase задаются в игнорируемом Git файле `.env.local`; секретный `service_role` key нельзя добавлять в клиент или репозиторий.

@@ -5,6 +5,7 @@
 - `migrations/0001_init.sql` — начальная схема: таблицы `shelves` и `books`, ограничения, индексы, RLS и приватный bucket `book-covers`.
 - `migrations/0002_profiles.sql` — профиль и триггер его создания.
 - `migrations/0003_profiles_without_username.sql` — удаляет отдельный логин из профиля; сохраняет только ID пользователя и системные даты.
+- `migrations/0004_reading_goals.sql` — годовые цели с доступом по владельцу аккаунта.
 
 Миграция рассчитана на новый проект. Если таблицы `books` или `shelves` уже существуют, не запускайте файл вслепую: `create table if not exists` не добавит недостающие колонки и ограничения. Сначала сравните фактическую схему с файлом.
 
@@ -18,7 +19,7 @@
    - Redirect URLs: `http://127.0.0.1:5174/` и `http://127.0.0.1:5174/reset-password/`;
    - если открываете сайт через `localhost`, также добавить `http://localhost:5174/` и `http://localhost:5174/reset-password/`.
 5. В **Authentication → Settings** установить минимальную длину пароля 8.
-6. Открыть **SQL Editor** и по порядку выполнить `0001_init.sql`, `0002_profiles.sql` и `0003_profiles_without_username.sql`. Если первые две миграции уже применены — выполнить только `0003`.
+6. Открыть **SQL Editor** и выполнить неприменённые файлы в порядке номеров, с `0001` по `0004`. Для уже работающего каталога с миграциями `0001`–`0003` достаточно добавить `0004` перед выпуском статистики.
 7. Проверить, что bucket `book-covers` создан как приватный, с лимитом 2 МБ и MIME-типами `image/jpeg`, `image/png`, `image/webp`.
 8. Взять **Project URL** и публичный ключ из **Project Settings → API**.
 
@@ -41,7 +42,7 @@ VITE_SUPABASE_ANON_KEY=<anon-key>
 select tablename, rowsecurity
 from pg_tables
 where schemaname = 'public'
-  and tablename in ('books', 'shelves');
+  and tablename in ('books', 'shelves', 'reading_goals');
 
 select schemaname, tablename, policyname, cmd, roles
 from pg_policies
@@ -55,8 +56,8 @@ where id = 'book-covers';
 
 Ожидается:
 
-- у `books` и `shelves` `rowsecurity = true`;
-- политики `*_own` для `select`, `insert`, `update`, `delete`;
+- у `books`, `shelves` и `reading_goals` `rowsecurity = true`;
+- политики `*_own` для `select`, `insert`, `update`, `delete` у книг и полок, для `select`, `insert`, `update` у целей;
 - bucket `book-covers` с `public = false`.
 
 ## Проверка RLS

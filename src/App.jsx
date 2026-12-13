@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AuthPage from './AuthPage.jsx';
+import AccountReadingStats from './AccountReadingStats.jsx';
 import ResetPasswordPage from './ResetPasswordPage.jsx';
 import { authCallback, authPath, clearAuthCallback } from './lib/auth.js';
 import { supabase } from './lib/supabase.js';
@@ -35,6 +36,7 @@ const SORT_OPTIONS = [
   { value: 'rating', label: 'По рейтингу' },
 ];
 const emptyForm = { title: '', author: '', status: 'reading', rating: '', impression: '', startedAt: '', finishedAt: '', shelfId: '' };
+const BOOK_PAGE_SIZE = 500;
 const today = () => {
   const date = new Date();
   const localOffset = date.getTimezoneOffset() * 60_000;
@@ -47,6 +49,21 @@ function bookCountLabel(count) {
   const last = count % 10;
   const noun = lastTwo >= 11 && lastTwo <= 14 ? 'книг' : last === 1 ? 'книга' : last >= 2 && last <= 4 ? 'книги' : 'книг';
   return `${count} ${noun}`;
+}
+
+async function loadBookRows() {
+  const rows = [];
+  let total = 0;
+  do {
+    const offset = rows.length;
+    const { data, error, count } = await supabase.from('books').select('*', offset === 0 ? { count: 'exact' } : undefined)
+      .order('added_at', { ascending: false }).order('id').range(offset, offset + BOOK_PAGE_SIZE - 1);
+    if (error) throw error;
+    if (offset === 0) total = count ?? data.length;
+    if (data.length === 0) break;
+    rows.push(...data);
+  } while (rows.length < total);
+  return rows;
 }
 
 function App() {
@@ -106,6 +123,7 @@ function Library({ user, onLogout }) {
   const [books, setBooks] = useState([]);
   const [shelves, setShelves] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogReady, setCatalogReady] = useState(false);
   const [catalogError, setCatalogError] = useState('');
   const [filter, setFilter] = useState('all');
   const [activeShelfId, setActiveShelfId] = useState('all');
@@ -129,16 +147,13 @@ function Library({ user, onLogout }) {
     setCatalogLoading(true);
     setCatalogError('');
     try {
-      const [booksResult, shelvesResult] = await Promise.all([
-        supabase.from('books').select('*').order('added_at', { ascending: false }),
+      const [bookRows, shelvesResult] = await Promise.all([
+        loadBookRows(),
         supabase.from('shelves').select('*').order('created_at', { ascending: true }),
       ]);
-      if (booksResult.error || shelvesResult.error) {
-        setCatalogError(booksResult.error?.message || shelvesResult.error?.message || 'Не удалось загрузить каталог.');
-        return;
-      }
+      if (shelvesResult.error) throw shelvesResult.error;
 
-      const mappedBooks = await Promise.all((booksResult.data || []).map(async (row) => {
+      const mappedBooks = await Promise.all(bookRows.map(async (row) => {
         let coverImage = '';
         if (row.cover_path) {
           const { data } = await supabase.storage.from('book-covers').createSignedUrl(row.cover_path, 3600);
@@ -162,6 +177,7 @@ function Library({ user, onLogout }) {
 
       setBooks(mappedBooks);
       setShelves((shelvesResult.data || []).map((row) => ({ id: row.id, name: row.name })));
+      setCatalogReady(true);
     } catch (loadError) {
       setCatalogError(loadError.message || 'Не удалось подключиться к Supabase.');
     } finally {
@@ -509,6 +525,8 @@ function Library({ user, onLogout }) {
             </div>
           </div>
         </div>
+
+        {catalogReady && <AccountReadingStats userId={user.id} books={books} today={today()} />}
 
         <section className="shelf-section" aria-label="Полки книг">
           <div className="shelf-heading">
